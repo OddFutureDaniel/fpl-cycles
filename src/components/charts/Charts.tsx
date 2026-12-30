@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMe } from "@/components/me";
 import type { Manager } from "@/lib/types";
+import { h2, Segmented } from "../ui";
 
-// Validated categorical order (see dataviz palette); slots stick to a manager while selected
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"];
+// Design-system chart palette (--chart-1…6); the 6th reuses the neutral grey, as agreed.
+// Slots stick to a manager while selected, so colour follows the person, not their rank.
+const SERIES = [1, 2, 3, 4, 5, 6].map((n) => `var(--chart-${n})`);
 const MAX_SELECTED = SERIES.length;
 
 type Mode = "total" | "gap" | "weekly" | "position";
@@ -61,29 +63,19 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
       return next;
     });
 
-  if (!lastGw) return <p className="py-10 text-center text-muted">Charts appear after the first gameweek.</p>;
+  if (!lastGw) return <p className="py-10 text-center text-secondary">Charts appear after the first gameweek.</p>;
   const current = MODES.find((m) => m.id === mode)!;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">Charts</h2>
-        <div className="flex flex-wrap gap-1 rounded-xl border border-line bg-card p-1">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => setMode(m.id)}
-              className={`rounded-lg px-3 py-1 text-sm font-semibold ${mode === m.id ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h2 className={h2}>Charts</h2>
+        <Segmented label="Chart" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
       </div>
 
       {mode !== "weekly" && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-muted">Compare (up to {MAX_SELECTED}):</span>
+          <span className="mr-1 text-xs font-bold text-secondary">Compare (up to {MAX_SELECTED}):</span>
           {byFinal.map((s) => {
             const slot = slots.get(s.entry);
             const on = slot !== undefined;
@@ -92,11 +84,11 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
                 key={s.entry}
                 onClick={() => toggle(s.entry)}
                 aria-pressed={on}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                  on ? "border-ink/30 bg-card text-ink" : "border-line text-muted hover:text-ink"
+                className={`flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition-colors duration-150 ${
+                  on ? "border-primary bg-surface text-primary" : "border-line text-secondary hover:bg-surface-2 hover:text-primary"
                 }`}
               >
-                <span className="size-2 rounded-full" style={{ background: on ? SERIES[slot] : "var(--color-line)" }} />
+                <span className="size-2 rounded-full" style={{ background: on ? SERIES[slot] : "var(--color-border-default)" }} />
                 {s.name}
               </button>
             );
@@ -104,8 +96,8 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
         </div>
       )}
 
-      <section className="rounded-xl border border-line bg-card p-4">
-        <p className="mb-3 text-sm text-muted">{current.blurb}</p>
+      <section className="rounded-lg border border-line bg-surface p-4 sm:p-6">
+        <p className="mb-4 text-sm text-secondary">{current.blurb}</p>
         {mode === "weekly" ? (
           <Heatmap rows={byFinal} gws={gws} />
         ) : (
@@ -208,38 +200,38 @@ function LineChart(props: {
       <svg width={width} height={height} role="img" aria-label="Line chart by gameweek">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.left} x2={pad.left + iw} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} />
-            <text x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--color-muted)">
+            <line x1={pad.left} x2={pad.left + iw} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" strokeWidth={1} />
+            <text x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={12} fill="var(--color-text-secondary)">
               {t}
             </text>
           </g>
         ))}
         {gws.map((g, i) =>
           gws.length <= 20 || i % 2 === 0 || i === last ? (
-            <text key={g} x={x(i)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--color-muted)">
+            <text key={g} x={x(i)} y={height - 8} textAnchor="middle" fontSize={12} fill="var(--color-text-secondary)">
               {g}
             </text>
           ) : null,
         )}
         {rest.map((s) => (
-          <path key={s.entry} d={path(s.values)} fill="none" stroke="var(--color-line)" strokeWidth={1.5} />
+          <path key={s.entry} d={path(s.values)} fill="none" stroke="var(--color-border-default)" strokeWidth={1.5} />
         ))}
         {selected.map((s) => (
           <g key={s.entry}>
-            <path d={path(s.values)} fill="none" stroke={SERIES[slots.get(s.entry)!]} strokeWidth={2} strokeLinejoin="round" />
-            <circle cx={x(last)} cy={y(s.values[last])} r={4} fill={SERIES[slots.get(s.entry)!]} stroke="var(--color-card)" strokeWidth={2} />
+            <path d={path(s.values)} fill="none" stroke={SERIES[slots.get(s.entry)!]} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={x(last)} cy={y(s.values[last])} r={4} fill={SERIES[slots.get(s.entry)!]} stroke="var(--color-surface)" strokeWidth={2} />
           </g>
         ))}
         {labels.map(({ s, y: ly }) => (
-          <text key={s.entry} x={x(last) + 10} y={ly} dy="0.32em" fontSize={12} fontWeight={600} fill="var(--color-ink)">
+          <text key={s.entry} x={x(last) + 10} y={ly} dy="0.32em" fontSize={12} fontWeight={700} fill="var(--color-text-primary)">
             {s.name}
           </text>
         ))}
         {hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + ih} stroke="var(--color-ink)" strokeOpacity={0.25} />
+            <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + ih} stroke="var(--color-primary)" strokeOpacity={0.25} />
             {selected.map((s) => (
-              <circle key={s.entry} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={SERIES[slots.get(s.entry)!]} stroke="var(--color-card)" strokeWidth={2} />
+              <circle key={s.entry} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={SERIES[slots.get(s.entry)!]} stroke="var(--color-surface)" strokeWidth={2} />
             ))}
           </g>
         )}
@@ -255,15 +247,15 @@ function LineChart(props: {
       </svg>
       {tip && hover !== null && tip.length > 0 && (
         <div
-          className="pointer-events-none absolute top-2 rounded-lg border border-line bg-card px-3 py-2 text-xs shadow-md"
+          className="pointer-events-none absolute top-2 rounded-md bg-primary px-3 py-2 text-xs text-white shadow-md"
           style={x(hover) > width / 2 ? { right: width - x(hover) + 12 } : { left: x(hover) + 12 }}
         >
-          <div className="mb-1 font-semibold">GW{gws[hover]}</div>
+          <div className="mb-1 font-bold">GW{gws[hover]}</div>
           {tip.map((s) => (
             <div key={s.entry} className="flex items-center gap-2">
-              <span className="size-2 rounded-full" style={{ background: SERIES[slots.get(s.entry)!] }} />
+              <span className="size-2 rounded-full ring-1 ring-white/60" style={{ background: SERIES[slots.get(s.entry)!] }} />
               <span className="flex-1">{s.name}</span>
-              <span className="font-semibold tabular-nums">
+              <span className="font-bold">
                 {invert ? ordinal(s.values[hover]) : `${s.values[hover]}${unit}`}
               </span>
             </div>
@@ -292,11 +284,11 @@ function Heatmap({ rows, gws }: { rows: { entry: number; name: string; weekly: (
           <tr>
             <th />
             {gws.map((g) => (
-              <th key={g} className="w-10 pb-1 text-center font-semibold text-muted">
+              <th key={g} className="w-10 pb-1 text-center font-bold text-secondary">
                 {g}
               </th>
             ))}
-            <th className="pb-1 pl-2 text-right font-semibold text-muted">Avg</th>
+            <th className="pb-1 pl-2 text-right font-bold text-secondary">Avg</th>
           </tr>
         </thead>
         <tbody>
@@ -304,24 +296,24 @@ function Heatmap({ rows, gws }: { rows: { entry: number; name: string; weekly: (
             const played = r.weekly.filter((v): v is number => v !== null);
             return (
               <tr key={r.entry}>
-                <th className="whitespace-nowrap pr-3 text-left font-semibold">{r.name}</th>
+                <th className="pr-3 text-left font-bold whitespace-nowrap">{r.name}</th>
                 {r.weekly.map((v, i) => {
                   const t = v === null ? 0 : (v - min) / (max - min || 1);
                   return (
                     <td
                       key={i}
                       title={v === null ? `GW${gws[i]}: didn't play` : `${r.name}, GW${gws[i]}: ${v} pts`}
-                      className={`h-8 w-10 rounded text-center tabular-nums ${v === best[i] ? "ring-2 ring-ink ring-inset" : ""}`}
+                      className={`h-9 w-10 rounded-sm text-center ${v === best[i] ? "ring-2 ring-gold ring-inset" : ""}`}
                       style={{
-                        background: v === null ? "transparent" : `color-mix(in oklab, #2a78d6 ${Math.round(8 + t * 80)}%, #fcfcfb)`,
-                        color: t > 0.55 ? "#fff" : "var(--color-ink)",
+                        background: v === null ? "transparent" : `color-mix(in oklab, var(--color-primary) ${Math.round(6 + t * 84)}%, var(--color-surface))`,
+                        color: t > 0.45 ? "var(--color-text-inverse)" : "var(--color-text-primary)",
                       }}
                     >
                       {v ?? "·"}
                     </td>
                   );
                 })}
-                <td className="pl-2 text-right font-semibold tabular-nums">
+                <td className="pl-2 text-right font-bold">
                   {played.length ? (played.reduce((a, b) => a + b, 0) / played.length).toFixed(1) : "–"}
                 </td>
               </tr>
@@ -329,7 +321,7 @@ function Heatmap({ rows, gws }: { rows: { entry: number; name: string; weekly: (
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-muted">Outlined: top score of the week.</p>
+      <p className="mt-3 text-xs text-secondary">Gold outline: top score of the week.</p>
     </div>
   );
 }

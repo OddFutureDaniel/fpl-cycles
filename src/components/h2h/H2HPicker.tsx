@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useMe } from "@/components/me";
+import { input } from "../ui";
 
 export function H2HPicker({ managers, a, b }: { managers: { entry: number; name: string }[]; a: number; b: number }) {
   const router = useRouter();
@@ -21,7 +22,7 @@ export function H2HPicker({ managers, a, b }: { managers: { entry: number; name:
     <select
       value={value}
       onChange={(e) => onPick(Number(e.target.value))}
-      className="w-full min-w-0 rounded-lg border border-line bg-card px-2 py-1.5 text-sm font-semibold"
+      className={`${input} min-w-0 font-bold`}
     >
       {managers.map((m) => (
         <option key={m.entry} value={m.entry} disabled={m.entry === other}>
@@ -34,7 +35,7 @@ export function H2HPicker({ managers, a, b }: { managers: { entry: number; name:
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       {select(a, b, (n) => go(n, b))}
-      <button onClick={() => go(b, a)} className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-card" aria-label="Swap">
+      <button onClick={() => go(b, a)} className="min-h-11 min-w-11 rounded-md text-lg text-primary transition-colors duration-150 hover:bg-surface-2" aria-label="Swap managers">
         ⇄
       </button>
       {select(b, a, (n) => go(a, n))}

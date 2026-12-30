@@ -3,9 +3,10 @@
 import { Fragment, useCallback, useMemo, useState } from "react";
 import type { LiveRow } from "@/lib/league";
 import { POS_LABEL, type SquadPlayer } from "@/lib/live";
+import { kitSrc } from "@/lib/kits";
+import { ChipTag, Segmented } from "../ui";
 import { PlayerModal } from "./PlayerModal";
 
-const CHIP: Record<string, string> = { bboost: "BB", "3xc": "TC", freehit: "FH", wildcard: "WC", manager: "AM" };
 const left = (r: LiveRow) => r.toPlay + r.playing;
 
 type Key = "rank" | "movement" | "name" | "net" | "total" | "gap" | "captain" | "chip" | "autoSubs" | "bps" | "defcon" | "status" | "overallRank";
@@ -20,7 +21,7 @@ const COLUMNS: { key: Key; label: string; title?: string; align?: "left"; value:
   { key: "gap", label: "Gap", value: (r) => r.gap },
   { key: "captain", label: "Cpt", align: "left", value: (r) => r.captain.toLowerCase(), hide: "hidden sm:table-cell" },
   { key: "chip", label: "Chip", value: (r) => r.chip ?? "", desc: true, hide: "hidden sm:table-cell" },
-  { key: "autoSubs", label: "Auto-Sub", value: (r) => r.autoSubs.length, desc: true, hide: "hidden md:table-cell" },
+  { key: "autoSubs", label: "Auto-sub", value: (r) => r.autoSubs.length, desc: true, hide: "hidden md:table-cell" },
   { key: "bps", label: "BPS", value: (r) => r.bps, desc: true, hide: "hidden md:table-cell" },
   { key: "defcon", label: "DEFCON", value: (r) => r.defcon, desc: true, hide: "hidden md:table-cell" },
   { key: "status", label: "Status", title: "Players still to play or playing", value: (r) => left(r), desc: true, hide: "hidden sm:table-cell" },
@@ -54,37 +55,35 @@ export function LiveTable({ rows: liveRows, final }: { rows: LiveRow[]; final: b
   return (
     <>
       {hasProvisional && (
-        <div className="mb-2 flex items-center justify-end gap-2 text-xs">
-          <span className="text-muted">Bonus</span>
-          <div className="flex rounded-lg border border-line bg-card p-0.5">
-            {[
-              { on: false, label: "Live" },
-              { on: true, label: "Confirmed only" },
-            ].map((o) => (
-              <button
-                key={o.label}
-                onClick={() => setConfirmedOnly(o.on)}
-                aria-pressed={confirmedOnly === o.on}
-                className={`rounded-md px-2 py-0.5 font-semibold ${confirmedOnly === o.on ? "bg-ink text-paper" : "text-muted"}`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
+        <div className="mb-3 flex items-center justify-end gap-2 text-xs">
+          <span className="font-bold text-secondary">Bonus</span>
+          <Segmented
+            size="sm"
+            label="Bonus"
+            value={confirmedOnly ? "confirmed" : "live"}
+            onChange={(v) => setConfirmedOnly(v === "confirmed")}
+            options={[
+              { value: "live", label: "Live" },
+              { value: "confirmed", label: "Confirmed only" },
+            ]}
+          />
         </div>
       )}
-      <div className="overflow-hidden rounded-xl border border-line bg-card">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <table className="w-full text-sm">
-          <thead className="border-b border-line">
+          <thead className="bg-surface-3">
             <tr>
               {COLUMNS.map((c) => (
                 <th
                   key={c.key}
                   title={c.title}
                   aria-sort={sort.key === c.key ? (sort.desc ? "descending" : "ascending") : undefined}
-                  className={`px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted ${c.align === "left" ? "text-left" : "text-right"} ${c.hide ?? ""}`}
+                  className={`h-10 px-2 text-xs font-bold sm:px-3 ${c.align === "left" ? "text-left" : "text-right"} ${c.hide ?? ""}`}
                 >
-                  <button onClick={() => toggleSort(c.key)} className={`hover:text-ink ${sort.key === c.key ? "text-ink" : ""}`}>
+                  <button
+                    onClick={() => toggleSort(c.key)}
+                    className={`whitespace-nowrap hover:text-primary ${sort.key === c.key ? "text-primary underline decoration-2 underline-offset-4" : "text-secondary"}`}
+                  >
                     {c.label}
                     {sort.key === c.key && (sort.desc ? " ↓" : " ↑")}
                   </button>
@@ -92,53 +91,55 @@ export function LiveTable({ rows: liveRows, final }: { rows: LiveRow[]; final: b
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {sorted.map((r) => (
               <Fragment key={r.entry}>
                 <tr
                   data-entry={r.entry}
                   onClick={() => setOpen(open === r.entry ? null : r.entry)}
-                  className={`cursor-pointer hover:bg-paper/60 ${open === r.entry ? "bg-paper/60" : ""}`}
+                  className={`cursor-pointer border-b border-line transition-colors duration-150 hover:bg-surface-2 ${open === r.entry ? "bg-selected" : ""}`}
                   aria-expanded={open === r.entry}
                 >
-                  <td className="w-8 py-2.5 pl-3 pr-1 text-right text-muted">{r.rank}</td>
-                  <td className="w-8 px-1 text-right text-xs font-semibold">
+                  <td className="w-8 py-3 pr-1 pl-3 text-right text-secondary">{r.rank}</td>
+                  <td className="w-8 px-1 text-right text-xs font-bold">
                     {r.movement > 0 ? (
-                      <span className="text-pitch">▲{r.movement}</span>
+                      <span className="text-success" aria-label={`up ${r.movement}`}>▲{r.movement}</span>
                     ) : r.movement < 0 ? (
-                      <span className="text-live">▼{-r.movement}</span>
+                      <span className="text-error" aria-label={`down ${-r.movement}`}>▼{-r.movement}</span>
                     ) : null}
                   </td>
-                  <td className="py-2.5 pr-2 pl-1">
-                    <div className="font-semibold leading-tight">{r.name}</div>
+                  <td className="py-3 pr-2 pl-1">
+                    <div className="leading-tight font-bold">{r.name}</div>
                     <div className="text-xs leading-tight text-muted">{r.team}</div>
                   </td>
-                  <td className={`px-2 text-right font-semibold ${final ? "" : "text-live"}`}>
+                  <td className={`px-2 text-right font-bold sm:px-3 ${final ? "" : "text-live"}`}>
                     {r.net}
                     {r.hits > 0 && <sup className="ml-0.5 text-[10px] font-normal text-muted">−{r.hits}</sup>}
                   </td>
-                  <td className="px-2 text-right text-base font-bold">{r.total}</td>
-                  <td className="px-2 text-right text-muted">{r.gap ? `−${r.gap}` : "–"}</td>
-                  <td className="hidden px-2 sm:table-cell">
-                    {r.captain}
-                    {r.viceActive && (
-                      <span
-                        className="ml-1 rounded bg-gold-soft px-1 text-[10px] font-bold text-gold"
-                        title={r.viceProvisional ? "Captain not on the pitch: vice has the armband unless he comes on" : "Vice-captain activated"}
-                      >
-                        VC{r.viceProvisional && "?"}
-                      </span>
-                    )}
+                  <td className="px-2 text-right text-base font-extrabold sm:px-3">{r.total}</td>
+                  <td className="px-2 text-right text-muted sm:px-3">{r.gap ? `−${r.gap}` : "–"}</td>
+                  <td className="hidden px-2 sm:table-cell sm:px-3">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      {r.captain}
+                      {r.viceActive && (
+                        <span
+                          className="inline-flex items-center gap-0.5 text-xs font-bold text-secondary"
+                          title={r.viceProvisional ? "Captain not on the pitch: vice has the armband unless he comes on" : "Vice-captain activated"}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/icons/vice-captain.png" alt="Vice-captain" width={16} height={16} />
+                          {r.viceProvisional && "?"}
+                        </span>
+                      )}
+                    </span>
                   </td>
-                  <td className="hidden px-2 text-right sm:table-cell">
-                    {r.chip && <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold text-paper">{CHIP[r.chip] ?? r.chip}</span>}
-                  </td>
-                  <td className="hidden px-2 text-right text-xs md:table-cell" title={r.autoSubs.map((s) => `${s.out} → ${s.in}`).join(", ")}>
+                  <td className="hidden px-2 text-right sm:table-cell sm:px-3">{r.chip && <ChipTag chip={r.chip} />}</td>
+                  <td className="hidden px-2 text-right text-xs md:table-cell sm:px-3" title={r.autoSubs.map((s) => `${s.out} → ${s.in}`).join(", ")}>
                     {r.autoSubs.length ? `${r.autoSubs.length} ${r.autoSubsConfirmed ? "" : "(pred.)"}` : "–"}
                   </td>
-                  <td className="hidden px-2 text-right md:table-cell">{r.bps}</td>
-                  <td className="hidden px-2 text-right md:table-cell">{r.defcon || "–"}</td>
-                  <td className="hidden px-2 text-right text-xs sm:table-cell">
+                  <td className="hidden px-2 text-right md:table-cell sm:px-3">{r.bps}</td>
+                  <td className="hidden px-2 text-right md:table-cell sm:px-3">{r.defcon || "–"}</td>
+                  <td className="hidden px-2 text-right text-xs sm:table-cell sm:px-3">
                     {left(r) === 0 ? (
                       <span className="text-muted">Done</span>
                     ) : (
@@ -149,11 +150,11 @@ export function LiveTable({ rows: liveRows, final }: { rows: LiveRow[]; final: b
                       </span>
                     )}
                   </td>
-                  <td className="hidden py-2.5 pl-2 pr-3 text-right text-muted lg:table-cell">{fmtRank(r.overallRank)}</td>
+                  <td className="hidden py-3 pr-4 pl-2 text-right text-muted lg:table-cell">{fmtRank(r.overallRank)}</td>
                 </tr>
                 {open === r.entry && (
                   <tr>
-                    <td colSpan={COLUMNS.length} className="bg-paper/60 px-1.5 pb-4 pt-1 sm:px-3">
+                    <td colSpan={COLUMNS.length} className="border-b border-line bg-surface-2 px-1.5 py-4 sm:px-4">
                       <Breakdown row={r} onPlayer={setPlayer} />
                     </td>
                   </tr>
@@ -163,7 +164,7 @@ export function LiveTable({ rows: liveRows, final }: { rows: LiveRow[]; final: b
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 text-xs text-secondary">
         Tap a row for the squad, then a player for their last five gameweeks. Bonus marked * and auto-subs marked (pred.) are predicted until FPL confirms them.
       </p>
       {player && <PlayerModal player={player} onClose={closePlayer} />}
@@ -171,30 +172,47 @@ export function LiveTable({ rows: liveRows, final }: { rows: LiveRow[]; final: b
   );
 }
 
-function PlayerChip({ p, onClick }: { p: SquadPlayer; onClick: () => void }) {
-  const dot = { "to-play": "bg-line", playing: "bg-live animate-pulse", done: "bg-pitch", blank: "bg-ink/20" }[p.status];
+/** One player on the pitch: kit, purple name bar, white points bar (FPL design spec section 16) */
+function PlayerTile({ p, onClick }: { p: SquadPlayer; onClick: () => void }) {
+  const dot = { "to-play": "bg-white/40", playing: "bg-[var(--color-pink)] animate-pulse", done: "bg-brand-green", blank: "bg-white/20" }[p.status];
+  const badge = p.subIn || p.subOut ? "substitute" : p.isCaptain ? "captain" : p.isVice ? "vice-captain" : null;
   return (
     <button
       onClick={onClick}
-      className={`flex min-w-0 max-w-[7.5rem] flex-1 basis-0 flex-col items-center rounded-lg border bg-card px-1 py-1.5 text-center hover:border-ink/40 sm:px-2 ${
-        p.subOut ? "border-dashed border-line opacity-50" : p.subIn ? "border-pitch/50" : "border-line"
-      }`}
+      className={`group relative flex max-w-[7.5rem] min-w-0 flex-1 basis-0 flex-col items-center text-center ${p.subOut ? "opacity-50" : ""}`}
     >
-      <span className="flex w-full min-w-0 items-center justify-center gap-0.5 text-[11px] font-semibold sm:gap-1 sm:text-xs">
+      {badge && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`/icons/${badge}.png`}
+          alt={badge === "substitute" ? (p.subIn ? "Subbed in" : "Subbed out") : badge === "captain" ? "Captain" : "Vice-captain"}
+          width={20}
+          height={20}
+          className="absolute top-0 left-0 z-10 size-4 sm:left-1 sm:size-5"
+        />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={kitSrc(p.team, p.pos === 1)}
+        alt=""
+        width={64}
+        height={84}
+        className="h-11 w-auto drop-shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 sm:h-16"
+      />
+      <span className="mt-0.5 flex w-full min-w-0 items-center justify-center gap-1 rounded-t-sm bg-primary px-1 py-0.5 text-[11px] font-bold text-white sm:text-sm">
         <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
-        <span className={`truncate ${p.benched && p.multiplier > 0 ? "line-through decoration-live" : ""}`}>{p.name}</span>
-        {p.isCaptain && <span className="shrink-0 rounded bg-ink px-1 text-[9px] text-paper">C</span>}
-        {p.isVice && <span className="shrink-0 rounded border border-ink/40 px-1 text-[9px]">V</span>}
+        <span className={`truncate ${p.benched && p.multiplier > 0 ? "line-through decoration-[var(--color-pink)]" : ""}`}>{p.name}</span>
       </span>
-      <span className="w-full truncate text-[9px] text-muted sm:text-[10px]">
-        {p.team} · {p.benched ? "not on" : `${p.minutes}′`}{p.bonus > 0 && ` · ${p.bonus}b${p.bonusProvisional ? "*" : ""}`}
-        {p.defcon > 0 && " · DC"}
-      </span>
-      <span className="text-sm font-bold">
-        {p.points * Math.max(p.multiplier, 1)}
-        {p.multiplier > 1 && <span className="ml-0.5 text-[10px] font-normal text-muted">×{p.multiplier}</span>}
-        {p.subIn && <span className="ml-1 text-[10px] font-semibold text-pitch">IN</span>}
-        {p.subOut && <span className="ml-1 text-[10px] font-semibold text-muted">OUT</span>}
+      <span className="w-full rounded-b-sm bg-surface px-1 py-0.5 leading-tight">
+        <span className="block text-sm font-bold sm:text-base">
+          {p.points * Math.max(p.multiplier, 1)}
+          {p.multiplier > 1 && <span className="ml-0.5 text-[10px] font-normal text-secondary">×{p.multiplier}</span>}
+        </span>
+        <span className="block truncate text-[9px] text-secondary sm:text-[11px]">
+          {p.team} · {p.benched ? "not on" : `${p.minutes}′`}
+          {p.bonus > 0 && ` · ${p.bonus}b${p.bonusProvisional ? "*" : ""}`}
+          {p.defcon > 0 && " · DC"}
+        </span>
       </span>
     </button>
   );
@@ -205,26 +223,31 @@ function Breakdown({ row, onPlayer }: { row: LiveRow; onPlayer: (p: SquadPlayer)
   const bench = row.squad.filter((p) => p.position > 11);
   return (
     // contain:inline-size stops the squad from widening the table; it fits whatever width the row has
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [contain:inline-size] lg:grid-cols-[minmax(0,1fr)_15rem]">
-      <div className="min-w-0 space-y-2">
-        {([1, 2, 3, 4] as const).map((pos) => (
-          <div key={pos} className="flex justify-center gap-1 sm:gap-1.5" aria-label={POS_LABEL[pos]}>
-            {starters.filter((p) => p.pos === pos).map((p) => (
-              <PlayerChip key={p.id} p={p} onClick={() => onPlayer(p)} />
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [contain:inline-size] lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="min-w-0 overflow-hidden rounded-lg">
+        {/* Pitch: formation rows follow the squad's actual shape; horizontal stripes like the Figma pitch */}
+        <div className="space-y-3 bg-[repeating-linear-gradient(180deg,var(--pitch-green)_0_44px,var(--pitch-green-alternate)_44px_88px)] px-1.5 py-4 sm:px-4 sm:py-6">
+          {([1, 2, 3, 4] as const).map((pos) => (
+            <div key={pos} className="flex justify-center gap-1 sm:gap-3" aria-label={POS_LABEL[pos]}>
+              {starters.filter((p) => p.pos === pos).map((p) => (
+                <PlayerTile key={p.id} p={p} onClick={() => onPlayer(p)} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="bg-bench px-1.5 pt-2 pb-3 sm:px-4">
+          <div className="mb-2 text-center text-xs font-bold text-secondary">
+            Bench{row.chip === "bboost" && " · Bench Boost active"}
+          </div>
+          <div className="flex justify-center gap-1 sm:gap-3">
+            {bench.map((p) => (
+              <PlayerTile key={p.id} p={p} onClick={() => onPlayer(p)} />
             ))}
           </div>
-        ))}
-        <div className="pt-2 text-center text-[11px] font-semibold uppercase tracking-wide text-muted">
-          Bench{row.chip === "bboost" && " · Bench Boost active"}
-        </div>
-        <div className="flex justify-center gap-1 sm:gap-1.5">
-          {bench.map((p) => (
-            <PlayerChip key={p.id} p={p} onClick={() => onPlayer(p)} />
-          ))}
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 self-start rounded-xl border border-line bg-card p-3 text-sm lg:grid-cols-1">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-start rounded-lg border border-line bg-surface p-4 text-sm lg:grid-cols-1">
         <Item label="Gameweek">
           {row.points} pts{row.hits > 0 && ` − ${row.hits} hit = ${row.net}`}
         </Item>
@@ -243,7 +266,7 @@ function Breakdown({ row, onPlayer }: { row: LiveRow; onPlayer: (p: SquadPlayer)
             <ul>
               {row.transfers.map((t, i) => (
                 <li key={i}>
-                  <span className="text-live">{t.out}</span> → <span className="text-pitch">{t.in}</span>
+                  <span className="text-error" aria-label="out">↓ {t.out}</span> <span className="text-success" aria-label="in">↑ {t.in}</span>
                 </li>
               ))}
             </ul>
@@ -252,7 +275,7 @@ function Breakdown({ row, onPlayer }: { row: LiveRow; onPlayer: (p: SquadPlayer)
           )}
         </Item>
         <Item label="Free transfers next GW">
-          {row.freeTransfers} <span className="text-xs text-muted">(estimate)</span>
+          {row.freeTransfers} <span className="text-xs font-normal text-muted">(estimate)</span>
         </Item>
       </dl>
     </div>
@@ -262,8 +285,8 @@ function Breakdown({ row, onPlayer }: { row: LiveRow; onPlayer: (p: SquadPlayer)
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</dt>
-      <dd>{children}</dd>
+      <dt className="text-xs text-secondary">{label}</dt>
+      <dd className="font-bold">{children}</dd>
     </div>
   );
 }

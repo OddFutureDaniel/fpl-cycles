@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FplPlayerGw } from "@/lib/fpl/types";
 import { POS_LABEL, type SquadPlayer } from "@/lib/live";
+import { CloseButton, Modal } from "../Modal";
 
 type Row = FplPlayerGw & { opponent: string };
 type Col = { label: string; get: (r: Row) => string | number };
@@ -56,68 +57,56 @@ export function PlayerModal({ player, onClose }: { player: SquadPlayer; onClose:
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setRows(d.history))
       .catch(() => setError(true));
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [player.id, onClose]);
+  }, [player.id]);
 
   const cols = [...BASE, ...BY_POS[player.pos], ...TAIL];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label={`${player.name} last five gameweeks`}
-        className="w-full max-w-lg rounded-t-2xl bg-card p-5 shadow-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-start justify-between">
-          <div>
-            <div className="text-lg font-bold">{player.name}</div>
-            <div className="text-sm text-muted">
-              {player.team} · {POS_LABEL[player.pos]} · this GW {player.points} pts
-              {player.bonusProvisional && " (incl. provisional bonus)"}
-            </div>
+    <Modal label={`${player.name} last five gameweeks`} onClose={onClose} wide>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <div className="text-lg font-bold">{player.name}</div>
+          <div className="text-[13px] text-secondary">
+            {player.team} · {POS_LABEL[player.pos]} · this GW {player.points} pts
+            {player.bonusProvisional && " (incl. provisional bonus)"}
           </div>
-          <button onClick={onClose} className="rounded-lg px-2 py-1 text-muted hover:bg-paper" aria-label="Close">
-            ✕
-          </button>
         </div>
-        <div className="text-xs font-semibold uppercase tracking-wide text-muted">Last 5 gameweeks</div>
-        {error ? (
-          <p className="py-6 text-center text-sm text-muted">Couldn’t load player history.</p>
-        ) : !rows ? (
-          <p className="py-6 text-center text-sm text-muted">Loading…</p>
-        ) : (
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-xs text-muted">
+        <CloseButton onClick={onClose} />
+      </div>
+      <h3 className="text-sm font-bold">Last 5 gameweeks</h3>
+      {error ? (
+        <p className="py-6 text-center text-sm text-secondary">Couldn’t load player history.</p>
+      ) : !rows ? (
+        <p className="py-6 text-center text-sm text-secondary">Loading…</p>
+      ) : (
+        <div className="-mx-5 mt-2 overflow-x-auto sm:mx-0">
+          <table className="w-full text-sm">
+            <thead className="bg-surface-3">
+              <tr>
+                {cols.map((c) => (
+                  <th key={c.label} className={`h-10 px-2 text-xs font-bold ${c.label === "Opp" ? "text-left" : "text-right"}`}>
+                    {c.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.round + r.opponent} className="border-b border-line last:border-0">
                   {cols.map((c) => (
-                    <th key={c.label} className={`py-1.5 px-1.5 font-semibold ${c.label === "Opp" ? "text-left" : "text-right"}`}>
-                      {c.label}
-                    </th>
+                    <td
+                      key={c.label}
+                      className={`h-12 px-2 ${c.label === "Opp" ? "text-left text-secondary" : "text-right"} ${c.label === "Pts" ? "font-extrabold" : ""}`}
+                    >
+                      {c.get(r)}
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {rows.map((r) => (
-                  <tr key={r.round + r.opponent}>
-                    {cols.map((c) => (
-                      <td
-                        key={c.label}
-                        className={`py-1.5 px-1.5 ${c.label === "Opp" ? "text-left text-muted" : "text-right"} ${c.label === "Pts" ? "font-bold" : ""}`}
-                      >
-                        {c.get(r)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Modal>
   );
 }

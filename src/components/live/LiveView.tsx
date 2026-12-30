@@ -1,6 +1,7 @@
 import { loadLive, type LeagueData } from "@/lib/league";
 import { LiveTable } from "./LiveTable";
 import { Ticker } from "./Ticker";
+import { h2 } from "../ui";
 
 export async function LiveView({ data }: { data: LeagueData }) {
   let live;
@@ -8,21 +9,21 @@ export async function LiveView({ data }: { data: LeagueData }) {
     live = await loadLive(data);
   } catch (err) {
     console.error(err);
-    return <p className="py-10 text-center text-muted">Live data is unavailable right now. FPL may be updating; try again shortly.</p>;
+    return <p className="py-10 text-center text-secondary">Live data is unavailable right now. FPL may be updating; try again shortly.</p>;
   }
-  if (!live) return <p className="py-10 text-center text-muted">The season hasn’t started yet.</p>;
+  if (!live) return <p className="py-10 text-center text-secondary">The season hasn’t started yet.</p>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">Gameweek {live.gw}</h2>
+        <h2 className={h2}>Gameweek {live.gw}</h2>
         {live.anyLive ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-live-soft px-2.5 py-0.5 text-xs font-semibold text-live">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-live-bg px-2.5 py-0.5 text-xs font-bold text-live">
             <span className="size-1.5 animate-pulse rounded-full bg-live" />
             Live · updates every minute
           </span>
         ) : (
-          <span className="rounded-full bg-line/60 px-2.5 py-0.5 text-xs font-semibold text-muted">
+          <span className="rounded-full bg-surface-3 px-2.5 py-0.5 text-xs font-bold text-muted">
             {live.final ? "Final" : "Between matches"}
           </span>
         )}

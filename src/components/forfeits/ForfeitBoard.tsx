@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { btn, h3, input } from "../ui";
 
 type Item = { id: string; text: string; votes: number; createdAt: number; voted: boolean };
 const MAX = 140;
@@ -84,10 +85,10 @@ export function ForfeitBoard(props: {
   const winner = !open ? items[0] : null;
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4 pt-4">
       <div>
-        <h3 className="text-lg font-bold">Forfeit vote</h3>
-        <p className="text-sm text-muted">
+        <h3 className={h3}>Forfeit vote</h3>
+        <p className="mt-1 text-sm text-secondary">
           {open
             ? `Suggest as many as you like and upvote the ones you want: one vote each per suggestion, tap again to take it back. Whatever's top when GW${endGw} is final is the forfeit for whoever finishes bottom.`
             : "Voting closed when the cycle finished."}
@@ -95,15 +96,15 @@ export function ForfeitBoard(props: {
       </div>
 
       {winner && (
-        <div className="rounded-xl border border-live/30 bg-live-soft px-4 py-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-live">Forfeit{loser ? ` for ${loser}` : ""}</div>
+        <div className="rounded-lg bg-error-bg px-4 py-3">
+          <div className="text-xs font-bold text-error">Forfeit{loser ? ` for ${loser}` : ""}</div>
           <div className="text-lg font-bold">{winner.text}</div>
-          <div className="text-sm text-muted">{winner.votes} votes</div>
+          <div className="text-[13px] text-secondary">{winner.votes} votes</div>
         </div>
       )}
       {open && loser && (
         <p className="text-sm">
-          Currently bottom: <span className="font-semibold">{loser}</span>
+          Currently bottom: <span className="font-bold">{loser}</span>
         </p>
       )}
 
@@ -115,30 +116,27 @@ export function ForfeitBoard(props: {
               onChange={(e) => setText(e.target.value.slice(0, MAX))}
               placeholder="Suggest a forfeit…"
               aria-label="Suggest a forfeit"
-              className="w-full rounded-lg border border-line bg-card px-3 py-2 pr-12 text-sm outline-none focus:border-ink/40"
+              className={`${input} pr-12`}
             />
             {text.length > MAX - 30 && (
               <span className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">{MAX - text.length}</span>
             )}
           </div>
-          <button
-            disabled={!text.trim() || busy}
-            className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper disabled:opacity-40"
-          >
+          <button disabled={!text.trim() || busy} className={btn.primary}>
             Suggest
           </button>
         </form>
       )}
-      {error && <p className="text-sm text-live">{error}</p>}
+      {error && <p className="text-sm text-error">{error}</p>}
 
-      <div className="divide-y divide-line rounded-xl border border-line bg-card">
-        {items.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted">No suggestions yet. Get the ball rolling.</p>}
+      <div className="divide-y divide-line rounded-lg border border-line bg-surface">
+        {items.length === 0 && <p className="px-4 py-6 text-center text-sm text-secondary">No suggestions yet. Get the ball rolling.</p>}
         {items.map((item, i) => (
-          <div key={item.id} className="flex items-center gap-3 px-3 py-2.5">
-            <span className="w-5 text-right text-sm text-muted">{i + 1}</span>
+          <div key={item.id} className="flex min-h-14 items-center gap-3 px-3 py-2 sm:px-4">
+            <span className="w-5 text-right text-sm text-secondary">{i + 1}</span>
             <div className="min-w-0 flex-1">
               <div className="text-sm break-words">{item.text}</div>
-              {i === 0 && item.votes > 0 && open && <div className="text-[11px] font-semibold text-gold">Leading</div>}
+              {i === 0 && item.votes > 0 && open && <div className="text-xs font-bold text-gold">Leading</div>}
             </div>
             {open ? (
               <button
@@ -146,15 +144,15 @@ export function ForfeitBoard(props: {
                 disabled={saving.has(item.id)}
                 aria-pressed={item.voted}
                 aria-label={`${item.voted ? "Remove upvote" : "Upvote"}: ${item.text}`}
-                className={`flex min-w-14 flex-col items-center rounded-lg border px-2 py-1 active:scale-95 ${
-                  item.voted ? "border-pitch bg-pitch text-paper" : "border-line hover:border-ink/40"
+                className={`flex min-h-11 min-w-14 flex-col items-center justify-center rounded-md border px-2 transition-colors duration-150 ${
+                  item.voted ? "border-brand-green bg-brand-green text-primary" : "border-line-strong hover:bg-surface-2"
                 }`}
               >
                 <span className="text-xs leading-none">▲</span>
-                <span className="text-sm font-bold tabular-nums">{item.votes}</span>
+                <span className="text-sm font-bold">{item.votes}</span>
               </button>
             ) : (
-              <span className="min-w-14 text-center text-sm font-bold tabular-nums">{item.votes}</span>
+              <span className="min-w-14 text-center text-sm font-bold">{item.votes}</span>
             )}
           </div>
         ))}

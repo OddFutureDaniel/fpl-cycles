@@ -79,54 +79,64 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
+    <>
       <AutoRefresh active={gwOpen} />
       {/* Vercel sets VERCEL_ENV: "preview" on the staging branch and any non-main branch */}
       {process.env.VERCEL_ENV === "preview" && (
-        <div className="-mx-4 -mt-6 mb-6 bg-live px-4 py-1.5 text-center text-xs font-bold tracking-wide text-paper uppercase sm:-mt-10">
+        <div className="bg-warning-bg px-4 py-1.5 text-center text-xs font-bold text-warning">
           Test site · forfeit votes here don’t touch the live board
         </div>
       )}
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-pitch">Four-gameweek mini-league</p>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{data.name}</h1>
-        </div>
-        <div className="text-sm text-muted sm:text-right">
-          {data.currentGw && (
-            <div className="font-semibold text-ink">
-              Gameweek {data.currentGw.id} {data.currentGw.final ? "· final" : "· live"}
+
+      {/* Primary navigation: deep purple band, white type, neon green active tab */}
+      <header className="bg-primary text-white">
+        <div className="mx-auto max-w-[var(--container-max)] px-4 pt-5 md:px-6 lg:px-8 lg:pt-8">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+              <h1 className="text-[28px] leading-[1.1] font-extrabold md:text-[40px]">{data.name}</h1>
+              <p className="mt-1 text-[13px] text-white/70">
+                {data.currentGw && (
+                  <span className="font-bold text-white">
+                    Gameweek {data.currentGw.id} {data.currentGw.final ? "· final" : "· live"}
+                  </span>
+                )}
+                {data.currentGw && " · "}
+                Updated {data.updatedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
+              </p>
             </div>
-          )}
-          <div>
-            Updated {data.updatedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
+            <div className="flex items-center gap-2">
+              <MeSelect managers={data.managers.map(({ entry, name }) => ({ entry, name }))} />
+              {roundup && <RoundupButton text={roundup} />}
+            </div>
           </div>
-          <div className="mt-2 flex items-center gap-2 sm:justify-end">
-            <MeSelect managers={data.managers.map(({ entry, name }) => ({ entry, name }))} />
-            {roundup && <RoundupButton text={roundup} />}
-          </div>
+
+          <nav className="-mx-4 mt-4 overflow-x-auto px-4 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8" aria-label="Views">
+            <div className="flex w-max">
+              {tabs.map((t) => {
+                const on = t.id === active;
+                const upcoming = "status" in t && t.status === "upcoming";
+                return (
+                  <Link
+                    key={t.id}
+                    href={`/?view=${t.id}`}
+                    aria-current={on ? "page" : undefined}
+                    className={`relative flex min-h-11 items-center gap-1.5 border-b-[3px] px-4 text-sm font-bold transition-colors duration-150 md:px-5 ${
+                      on ? "border-brand-green text-white" : `border-transparent hover:text-white ${upcoming ? "text-white/40" : "text-white/75"}`
+                    }`}
+                  >
+                    {t.label}
+                    {"status" in t && t.status === "live" && (
+                      <span className="size-1.5 rounded-full bg-[var(--color-pink)]" aria-label="in progress" />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
         </div>
       </header>
 
-      <nav className="-mx-4 mb-6 overflow-x-auto px-4">
-        <div className="flex w-max gap-1 rounded-xl border border-line bg-card p-1">
-          {tabs.map((t) => (
-            <Link
-              key={t.id}
-              href={`/?view=${t.id}`}
-              className={`relative rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-                t.id === active ? "bg-ink text-paper" : "text-muted hover:bg-paper hover:text-ink"
-              } ${"status" in t && t.status === "upcoming" && t.id !== active ? "opacity-50" : ""}`}
-            >
-              {t.label}
-              {"status" in t && t.status === "live" && (
-                <span className="absolute top-1 right-1 size-1.5 rounded-full bg-live" />
-              )}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
+      <main className="mx-auto max-w-[var(--container-max)] px-4 py-6 md:px-6 md:py-8 lg:px-8">
       {active === "live" ? (
         <LiveView data={data} />
       ) : active === "h2h" ? (
@@ -141,9 +151,10 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
         <OverallTable data={data} />
       )}
 
-      <footer className="mt-10 text-xs text-muted">
+      <footer className="mt-12 text-xs text-muted">
         Classic league {LEAGUE_ID} · Scores are net of transfer hits · Ties share the cycle win
       </footer>
-    </main>
+      </main>
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { cycleStatus } from "@/lib/cycles";
 import type { LeagueData } from "@/lib/league";
 import { forfeitLeaders } from "@/lib/forfeits";
 import { cycleStandings, cycleWinners, gameweekTopScorers } from "@/lib/scoring";
-import { Card, gwRange, StatusBadge } from "./ui";
+import { Card, gwRange, h2, h3, StatusBadge } from "./ui";
 
 export async function Records({ data }: { data: LeagueData }) {
   const champions = new Map(cycleWinners(data.managers, data.cycles, data.gwMap).map((c) => [c.cycle.number, c]));
@@ -25,9 +25,9 @@ export async function Records({ data }: { data: LeagueData }) {
   const leaderboard = [...winCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <section className="space-y-3">
-        <h2 className="text-2xl font-bold tracking-tight">Cycle champions</h2>
+        <h2 className={h2}>Cycle champions</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.cycles.map((cycle) => {
             const status = cycleStatus(cycle, data.gwMap);
@@ -35,30 +35,34 @@ export async function Records({ data }: { data: LeagueData }) {
             const leader = status === "live" ? cycleStandings(data.managers, cycle, data.gwMap)[0] : null;
             return (
               <Link key={cycle.number} href={`/?view=cycle-${cycle.number}`} className="block">
-                <Card className={`h-full px-4 py-3 transition hover:border-ink/30 ${champ ? "border-gold/30" : ""}`}>
+                <Card className={`h-full p-4 transition-colors duration-150 hover:bg-surface-2 ${champ ? "border-gold/40" : ""}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">
-                      Cycle {cycle.number} <span className="font-normal text-muted">{gwRange(cycle.start, cycle.end)}</span>
+                    <span className="text-sm font-bold">
+                      Cycle {cycle.number} <span className="font-normal text-secondary">{gwRange(cycle.start, cycle.end)}</span>
                     </span>
                     <StatusBadge status={status} />
                   </div>
                   <div className="mt-2 min-h-12">
                     {champ ? (
                       <>
-                        <div className="font-bold">{champ.winners.map((w) => w.name).join(" & ")}</div>
-                        <div className="text-sm text-muted">{champ.score} pts{champ.winners.length > 1 && " · joint"}</div>
+                        <div className="flex items-center gap-2 text-lg font-bold">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/icons/rank-1.png" alt="Winner" width={20} height={20} />
+                          {champ.winners.map((w) => w.name).join(" & ")}
+                        </div>
+                        <div className="text-[13px] text-secondary">{champ.score} pts{champ.winners.length > 1 && " · joint"}</div>
                         <div className="mt-2 border-t border-line pt-2 text-xs">
-                          <span className="font-semibold text-live">Forfeit: {losers.get(cycle.number)}</span>
-                          <div className="text-muted">{forfeits.get(cycle.number)?.text ?? "No forfeit voted"}</div>
+                          <span className="font-bold text-error">Forfeit: {losers.get(cycle.number)}</span>
+                          <div className="text-secondary">{forfeits.get(cycle.number)?.text ?? "No forfeit voted"}</div>
                         </div>
                       </>
                     ) : leader ? (
                       <>
-                        <div className="text-sm text-muted">Currently leading</div>
-                        <div className="font-semibold">{leader.name} · {leader.total}</div>
+                        <div className="text-[13px] text-secondary">Currently leading</div>
+                        <div className="font-bold">{leader.name} · {leader.total}</div>
                       </>
                     ) : (
-                      <div className="text-sm text-muted">Not started</div>
+                      <div className="text-[13px] text-muted">Not started</div>
                     )}
                   </div>
                 </Card>
@@ -70,26 +74,28 @@ export async function Records({ data }: { data: LeagueData }) {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="space-y-3">
-          <h2 className="text-xl font-bold tracking-tight">Most cycle wins</h2>
+          <h3 className={h3}>Most cycle wins</h3>
           <Card className="divide-y divide-line">
-            {leaderboard.length === 0 && <p className="px-4 py-6 text-center text-muted">No completed cycles yet.</p>}
+            {leaderboard.length === 0 && <p className="px-4 py-6 text-center text-secondary">No completed cycles yet.</p>}
             {leaderboard.map(([name, wins]) => (
-              <div key={name} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                <span className="font-semibold">{name}</span>
-                <span className="font-bold text-gold">{"🏆".repeat(wins)}</span>
+              <div key={name} className="flex min-h-12 items-center justify-between px-4 text-sm">
+                <span className="font-bold">{name}</span>
+                <span className="font-extrabold text-gold">
+                  {wins} <span className="text-xs font-bold">{wins === 1 ? "win" : "wins"}</span>
+                </span>
               </div>
             ))}
           </Card>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-bold tracking-tight">Manager of the gameweek</h2>
+          <h3 className={h3}>Manager of the gameweek</h3>
           <Card className="divide-y divide-line">
             {topScorers.map((t) => (
-              <div key={t.gw} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="w-12 text-muted">GW{t.gw}</span>
-                <span className="flex-1 font-semibold">{t.managers.map((m) => m.name).join(" & ")}</span>
-                <span className={`font-bold ${t.final ? "" : "text-live"}`}>{t.score}</span>
+              <div key={t.gw} className="flex min-h-12 items-center justify-between gap-3 px-4 text-sm">
+                <span className="w-12 text-secondary">GW{t.gw}</span>
+                <span className="flex-1 font-bold">{t.managers.map((m) => m.name).join(" & ")}</span>
+                <span className={`font-extrabold ${t.final ? "" : "text-live"}`}>{t.score}</span>
               </div>
             ))}
           </Card>

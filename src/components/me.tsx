@@ -42,18 +42,18 @@ export function useMe() {
 export function MeSelect({ managers }: { managers: { entry: number; name: string }[] }) {
   const me = useMe();
   const css = me
-    ? `tr[data-entry="${me}"] > td { background: color-mix(in oklab, var(--color-pitch) 9%, transparent); }
-       tr[data-entry="${me}"] > td:first-child { box-shadow: inset 3px 0 var(--color-pitch); }`
+    ? `tr[data-entry="${me}"] > td { background: var(--color-surface-highlight); }
+       tr[data-entry="${me}"] > td:first-child { box-shadow: inset 3px 0 var(--color-success); }`
     : "";
 
   return (
-    <label className="flex items-center gap-2 text-sm text-muted">
+    <label className="flex items-center gap-2 text-sm font-bold text-white/75">
       <style>{css}</style>
       <span>I’m</span>
       <select
         value={me ?? ""}
         onChange={(e) => writeMe(Number(e.target.value) || null)}
-        className="rounded-lg border border-line bg-card px-2 py-1 text-sm font-semibold text-ink"
+        className="min-h-11 rounded-md border border-line-strong bg-surface px-3 text-sm font-bold text-primary"
       >
         <option value="">pick yourself…</option>
         {managers.map((m) => (

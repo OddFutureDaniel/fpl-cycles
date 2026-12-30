@@ -1,22 +1,192 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ink: #14161a;
-  --color-paper: #f4f2ec;
-  --color-card: #fffdf8;
-  --color-line: #e2ddd1;
-  --color-muted: #6f6a60;
-  --color-pitch: #0f5c3a;
-  --color-pitch-soft: #e3efe7;
-  --color-live: #c2410c;
-  --color-live-soft: #fdeee4;
+/*
+ * Design tokens: the single source of truth for colour, type, spacing,
+ * radius, shadow and motion (see the FPL design system spec). Components use
+ * them through the Tailwind theme below, never as hard-coded values.
+ */
+:root {
+  /* Brand */
+  --color-primary: #37003c;
+  --color-purple: #963cff;
+  --color-green: #00ff85;
+  --color-green-hover: #00e676;
+  --color-green-active: #00cc69;
+  --color-cyan: #04f5ff;
+  --color-pink: #ff2882;
+  --color-yellow: #e8ff00;
+
+  /* Surfaces */
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f8f7fa;
+  --color-surface-tertiary: #f1f0f4;
+  --color-surface-selected: #f0e6ff;
+  --color-surface-highlight: #e5fff1;
+
+  /* Text */
+  --color-text-primary: #37003c;
+  --color-text-secondary: #625a69;
+  --color-text-muted: #817987;
+  --color-text-inverse: #ffffff;
+
+  /* Borders */
+  --color-border-subtle: #ebe9ef;
+  --color-border-default: #d9d5de;
+  --color-border-active: #37003c;
+
+  /* Semantic */
+  --color-success: #008a45;
+  --color-success-bg: #e5fff1;
+  --color-error: #e90052;
+  --color-error-bg: #ffe5ec;
+  --color-warning: #805c00;
+  --color-warning-bg: #fff4cc;
+  --color-info: #006d85;
+  --color-info-bg: #e5f9ff;
+  --color-disabled: #e8e6eb;
+
+  /* Live / provisional numbers use hot pink (agreed with Daniel) */
+  --color-live: #e90052;
+  --color-live-bg: #ffe5ec;
+
+  /* Winners stay gold (agreed with Daniel; not part of the base spec) */
   --color-gold: #a87b12;
-  --color-gold-soft: #f7ecd0;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-gold-bg: #f7ecd0;
+
+  /* Football pitch */
+  --pitch-green: #00a65a;
+  --pitch-green-alternate: #009950;
+  --pitch-line: rgba(255, 255, 255, 0.45);
+  --pitch-bench: #f1f0f4;
+
+  /* Typography (font family is swapped for Daniel's Figma fonts once available) */
+  --font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", Arial, sans-serif;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(55, 0, 60, 0.06);
+  --shadow-md: 0 4px 12px rgba(55, 0, 60, 0.08);
+  --shadow-lg: 0 12px 32px rgba(55, 0, 60, 0.12);
+
+  /* Layout */
+  --container-max: 1280px;
+  --control-height: 44px;
+
+  /* Charts: five comparison colours, then neutral grey as the 6th (agreed) */
+  --chart-1: #37003c;
+  --chart-2: #00c96b;
+  --chart-3: #963cff;
+  --chart-4: #04b8d4;
+  --chart-5: #ff2882;
+  --chart-6: #a29aa8;
+  --chart-grid: #ebe9ef;
+
+  /* Motion */
+  --duration-fast: 100ms;
+  --duration-normal: 150ms;
+  --duration-medium: 200ms;
+  --ease-default: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Expose the tokens as Tailwind utilities (bg-primary, text-muted, border-line…) */
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-brand-purple: var(--color-purple);
+  --color-brand-green: var(--color-green);
+  --color-brand-green-hover: var(--color-green-hover);
+  --color-brand-green-active: var(--color-green-active);
+
+  --color-surface: var(--color-surface);
+  --color-surface-2: var(--color-surface-secondary);
+  --color-surface-3: var(--color-surface-tertiary);
+  --color-selected: var(--color-surface-selected);
+  --color-highlight: var(--color-surface-highlight);
+
+  --color-secondary: var(--color-text-secondary);
+  --color-muted: var(--color-text-muted);
+
+  --color-line: var(--color-border-subtle);
+  --color-line-strong: var(--color-border-default);
+
+  --color-success: var(--color-success);
+  --color-success-bg: var(--color-success-bg);
+  --color-error: var(--color-error);
+  --color-error-bg: var(--color-error-bg);
+  --color-warning: var(--color-warning);
+  --color-warning-bg: var(--color-warning-bg);
+  --color-disabled: var(--color-disabled);
+  --color-live: var(--color-live);
+  --color-live-bg: var(--color-live-bg);
+  --color-gold: var(--color-gold);
+  --color-gold-bg: var(--color-gold-bg);
+
+  --color-pitch: var(--pitch-green);
+  --color-pitch-alt: var(--pitch-green-alternate);
+  --color-bench: var(--pitch-bench);
+
+  --font-sans: var(--font-family);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
+  --ease-default: var(--ease-default);
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+::placeholder {
+  color: var(--color-text-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

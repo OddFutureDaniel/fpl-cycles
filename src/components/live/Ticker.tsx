@@ -13,12 +13,15 @@ function Side({ events }: { events: TickerMatch["events"] }) {
       {goals.map((g) => (
         <div key={g.name + g.kind} className="truncate">
           {g.name}
-          {g.kind === "og" ? " (OG)" : ""} <span aria-label={`${g.count} goals`}>{"⚽".repeat(g.count)}</span>
+          {g.kind === "og" ? " (OG)" : ""}{" "}
+          <span className="text-[10px] font-bold" aria-label={`${g.count} goal${g.count > 1 ? "s" : ""}`}>
+            G{g.count > 1 ? `×${g.count}` : ""}
+          </span>
         </div>
       ))}
       {assists.map((a) => (
-        <div key={a.name} className="truncate text-muted">
-          {a.name} <span className="text-[10px] font-semibold">A{a.count > 1 ? `×${a.count}` : ""}</span>
+        <div key={a.name} className="truncate text-secondary">
+          {a.name} <span className="text-[10px] font-bold">A{a.count > 1 ? `×${a.count}` : ""}</span>
         </div>
       ))}
     </div>
@@ -32,21 +35,21 @@ export function Ticker({ matches }: { matches: TickerMatch[] }) {
         {matches.map((m) => (
           <div
             key={m.id}
-            className={`w-56 shrink-0 rounded-xl border bg-card px-3 py-2.5 text-xs ${m.state === "live" ? "border-live/40" : "border-line"}`}
+            className={`w-56 shrink-0 rounded-lg border bg-surface p-3 text-xs ${m.state === "live" ? "border-live" : "border-line"}`}
           >
-            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide">
+            <div className="mb-2 flex items-center justify-between text-xs font-bold">
               {m.state === "live" ? (
                 <span className="flex items-center gap-1.5 text-live">
                   <span className="size-1.5 animate-pulse rounded-full bg-live" />
                   {m.minutes}′
                 </span>
               ) : (
-                <span className="text-muted">{m.state === "ft" ? "Full time" : kickoff(m.kickoff)}</span>
+                <span className="text-secondary">{m.state === "ft" ? "Full time" : kickoff(m.kickoff)}</span>
               )}
             </div>
             <div className="flex items-center justify-between text-base font-bold">
               <span>{m.home}</span>
-              <span className="tabular-nums">
+              <span className="text-xl font-extrabold">
                 {m.state === "upcoming" ? "v" : `${m.homeScore} – ${m.awayScore}`}
               </span>
               <span>{m.away}</span>
