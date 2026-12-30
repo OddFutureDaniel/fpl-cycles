@@ -11,6 +11,7 @@ import type {
   FplStandingsResult,
   FplTransfer,
 } from "./types";
+import { redis, SEASON } from "../redis";
 
 const BASE = "https://fantasy.premierleague.com/api";
 const MAX_RETRIES = 3;
@@ -23,11 +24,13 @@ export class FplError extends Error {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const retryable = (status: number) => status === 403 || status === 429 || status >= 500;
 
 /**
  * GET a JSON endpoint with Next's data cache (revalidate in seconds),
- * a timeout and exponential backoff on 429/5xx. FPL returns 503 while
- * "the game is being updated" between gameweeks, so retries matter.
+ * a timeout and exponential backoff on 403/429/5xx. FPL returns 503 while
+ * "the game is being updated" between gameweeks, and its bot protection
+ * sometimes answers a burst of requests with a 403 that clears on retry.
  */
 async function getJson<T>(path: string, revalidate: number | false): Promise<T> {
   let lastError: unknown;
@@ -40,12 +43,12 @@ async function getJson<T>(path: string, revalidate: number | false): Promise<T> 
         signal: AbortSignal.timeout(10_000),
       });
       if (res.ok) return (await res.json()) as T;
-      if (res.status !== 429 && res.status < 500) {
+      if (!retryable(res.status)) {
         throw new FplError(`FPL API ${res.status} for ${path}`, res.status);
       }
       lastError = new FplError(`FPL API ${res.status} for ${path}`, res.status);
     } catch (err) {
-      if (err instanceof FplError && err.status && err.status < 500 && err.status !== 429) throw err;
+      if (err instanceof FplError && err.status && !retryable(err.status)) throw err;
       lastError = err;
     }
     if (attempt < MAX_RETRIES) await sleep(500 * 2 ** attempt);
@@ -73,14 +76,24 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
  */
 export const getBootstrap = unstable_cache(
   async (): Promise<FplBootstrap> => {
-    const raw = await getJson<FplBootstrap>("/bootstrap-static/", false);
-    return {
-      events: raw.events.map(({ id, name, deadline_time, finished, data_checked, is_current, is_next }) => ({
-        id, name, deadline_time, finished, data_checked, is_current, is_next,
-      })),
-      elements: raw.elements.map(({ id, web_name, team, element_type }) => ({ id, web_name, team, element_type })),
-      teams: raw.teams.map(({ id, short_name }) => ({ id, short_name })),
-    };
+    const key = `fpl:${SEASON}:bootstrap`;
+    try {
+      const raw = await getJson<FplBootstrap>("/bootstrap-static/", false);
+      const trimmed: FplBootstrap = {
+        events: raw.events.map(({ id, name, deadline_time, finished, data_checked, is_current, is_next }) => ({
+          id, name, deadline_time, finished, data_checked, is_current, is_next,
+        })),
+        elements: raw.elements.map(({ id, web_name, team, element_type }) => ({ id, web_name, team, element_type })),
+        teams: raw.teams.map(({ id, short_name }) => ({ id, short_name })),
+      };
+      // Keep the last good copy so an FPL outage on a cold start still has something to show
+      await redis?.set(key, trimmed).catch(() => {});
+      return trimmed;
+    } catch (err) {
+      const lastGood = await redis?.get<FplBootstrap>(key).catch(() => null);
+      if (lastGood) return lastGood;
+      throw err;
+    }
   },
   ["fpl-bootstrap"],
   { revalidate: 120 },

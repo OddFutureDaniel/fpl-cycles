@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMe } from "@/components/me";
 import type { Manager } from "@/lib/types";
-import { h2, Segmented } from "../ui";
+import { h2, input, Segmented } from "../ui";
+import { chartSeries } from "@/lib/charts";
 import { LineChart } from "./LineChart";
 
 // Design-system chart palette (--chart-1…6); the 6th reuses the neutral grey, as agreed.
@@ -24,24 +25,7 @@ const RECENT = 6;
 export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: number }) {
   const gws = useMemo(() => Array.from({ length: lastGw }, (_, i) => i + 1), [lastGw]);
 
-  // Per manager: weekly net, cumulative total, gap to leader, league position
-  const series = useMemo(() => {
-    const totals = managers.map((m) => {
-      let run = 0;
-      return gws.map((g) => (run += m.scores[g]?.net ?? 0));
-    });
-    const leaders = gws.map((_, i) => Math.max(...totals.map((t) => t[i])));
-    const averages = gws.map((_, i) => totals.reduce((sum, t) => sum + t[i], 0) / (totals.length || 1));
-    return managers.map((m, mi) => ({
-      entry: m.entry,
-      name: m.name,
-      weekly: gws.map((g) => m.scores[g]?.net ?? null),
-      total: totals[mi],
-      gap: totals[mi].map((t, i) => t - leaders[i]),
-      vsAvg: totals[mi].map((t, i) => Math.round(t - averages[i])),
-      position: totals[mi].map((t, i) => 1 + totals.filter((o) => o[i] > t).length),
-    }));
-  }, [managers, gws]);
+  const series = useMemo(() => chartSeries(managers, gws), [managers, gws]);
 
   const byFinal = useMemo(() => [...series].sort((a, b) => b.total.at(-1)! - a.total.at(-1)!), [series]);
 
@@ -77,21 +61,35 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="space-y-3">
         <h2 className={h2}>Charts</h2>
-        <Segmented label="Chart" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
-        {gws.length > RECENT && (
-          <Segmented
-            size="sm"
-            label="Range"
-            value={range}
-            onChange={setRange}
-            options={[
-              { value: "recent", label: `Last ${RECENT}` },
-              { value: "season", label: "Season" },
-            ]}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Phones get a dropdown so the chart and range controls fit on one row */}
+          <label className="flex-1 sm:hidden">
+            <span className="sr-only">Chart</span>
+            <select className={input} value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+              {MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="hidden sm:block">
+            <Segmented label="Chart" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
+          </div>
+          {gws.length > RECENT && (
+            <Segmented
+              label="Range"
+              value={range}
+              onChange={setRange}
+              options={[
+                { value: "recent", label: `Last ${RECENT}` },
+                { value: "season", label: "Season" },
+              ]}
+            />
+          )}
+        </div>
       </div>
 
       {mode !== "weekly" && (
