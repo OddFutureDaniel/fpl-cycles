@@ -2,8 +2,8 @@
 
 import { Fragment, useCallback, useMemo, useState } from "react";
 import type { LiveRow } from "@/lib/league";
-import { POS_LABEL, type SquadPlayer } from "@/lib/live";
-import { kitSrc } from "@/lib/kits";
+import type { SquadPlayer } from "@/lib/live";
+import { Pitch, type PitchPlayer } from "../pitch/Pitch";
 import { ChipTag, Segmented } from "../ui";
 import { PlayerModal } from "./PlayerModal";
 
@@ -172,80 +172,21 @@ export function LiveTable({ rows: liveRows, final }: { rows: LiveRow[]; final: b
   );
 }
 
-/** One player on the pitch: kit, purple name bar, white points bar (FPL design spec section 16) */
-function PlayerTile({ p, onClick }: { p: SquadPlayer; onClick: () => void }) {
-  const dot = { "to-play": "bg-white/40", playing: "bg-[var(--color-pink)] animate-pulse", done: "bg-brand-green", blank: "bg-white/20" }[p.status];
-  const badge = p.subIn || p.subOut ? "substitute" : p.isCaptain ? "captain" : p.isVice ? "vice-captain" : null;
-  return (
-    <button
-      onClick={onClick}
-      className={`group relative flex max-w-[7.5rem] min-w-0 flex-1 basis-0 flex-col items-center text-center ${p.subOut ? "opacity-50" : ""}`}
-    >
-      {badge && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/icons/${badge}.png`}
-          alt={badge === "substitute" ? (p.subIn ? "Subbed in" : "Subbed out") : badge === "captain" ? "Captain" : "Vice-captain"}
-          width={20}
-          height={20}
-          className="absolute top-0 left-0 z-10 size-4 sm:left-1 sm:size-5"
-        />
-      )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={kitSrc(p.team, p.pos === 1)}
-        alt=""
-        width={64}
-        height={84}
-        className="h-11 w-auto drop-shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 sm:h-16"
-      />
-      <span className="mt-0.5 flex w-full min-w-0 items-center justify-center gap-1 rounded-t-sm bg-primary px-1 py-0.5 text-[11px] font-bold text-white sm:text-sm">
-        <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
-        <span className={`truncate ${p.benched && p.multiplier > 0 ? "line-through decoration-[var(--color-pink)]" : ""}`}>{p.name}</span>
-      </span>
-      <span className="w-full rounded-b-sm bg-surface px-1 py-0.5 leading-tight">
-        <span className="block text-sm font-bold sm:text-base">
-          {p.points * Math.max(p.multiplier, 1)}
-          {p.multiplier > 1 && <span className="ml-0.5 text-[10px] font-normal text-secondary">×{p.multiplier}</span>}
-        </span>
-        <span className="block truncate text-[9px] text-secondary sm:text-[11px]">
-          {p.team} · {p.benched ? "not on" : `${p.minutes}′`}
-          {p.bonus > 0 && ` · ${p.bonus}b${p.bonusProvisional ? "*" : ""}`}
-          {p.defcon > 0 && " · DC"}
-        </span>
-      </span>
-    </button>
-  );
-}
+const toPitch = (p: SquadPlayer): PitchPlayer => ({
+  ...p,
+  struck: p.benched && p.multiplier > 0,
+  meta: `${p.team} · ${p.benched ? "not on" : `${p.minutes}′`}${p.bonus > 0 ? ` · ${p.bonus}b${p.bonusProvisional ? "*" : ""}` : ""}${p.defcon > 0 ? " · DC" : ""}`,
+});
 
 function Breakdown({ row, onPlayer }: { row: LiveRow; onPlayer: (p: SquadPlayer) => void }) {
-  const starters = row.squad.filter((p) => p.position <= 11);
-  const bench = row.squad.filter((p) => p.position > 11);
   return (
     // contain:inline-size stops the squad from widening the table; it fits whatever width the row has
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [contain:inline-size] lg:grid-cols-[minmax(0,1fr)_17rem]">
-      <div className="min-w-0 overflow-hidden rounded-lg">
-        {/* Pitch: formation rows follow the squad's actual shape; horizontal stripes like the Figma pitch */}
-        <div className="space-y-3 bg-[repeating-linear-gradient(180deg,var(--pitch-green)_0_44px,var(--pitch-green-alternate)_44px_88px)] px-1.5 py-4 sm:px-4 sm:py-6">
-          {([1, 2, 3, 4] as const).map((pos) => (
-            <div key={pos} className="flex justify-center gap-1 sm:gap-3" aria-label={POS_LABEL[pos]}>
-              {starters.filter((p) => p.pos === pos).map((p) => (
-                <PlayerTile key={p.id} p={p} onClick={() => onPlayer(p)} />
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="bg-bench px-1.5 pt-2 pb-3 sm:px-4">
-          <div className="mb-2 text-center text-xs font-bold text-secondary">
-            Bench{row.chip === "bboost" && " · Bench Boost active"}
-          </div>
-          <div className="flex justify-center gap-1 sm:gap-3">
-            {bench.map((p) => (
-              <PlayerTile key={p.id} p={p} onClick={() => onPlayer(p)} />
-            ))}
-          </div>
-        </div>
-      </div>
+      <Pitch
+        players={row.squad.map(toPitch)}
+        onPlayer={(p) => onPlayer(row.squad.find((x) => x.id === p.id)!)}
+        benchNote={row.chip === "bboost" ? "Bench Boost active" : undefined}
+      />
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-start rounded-lg border border-line bg-surface p-4 text-sm lg:grid-cols-1">
         <Item label="Gameweek">

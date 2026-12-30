@@ -117,3 +117,10 @@ export const getAllTransfers = (entryIds: number[]) =>
   mapPool(entryIds, CONCURRENCY, (id) => getJson<FplTransfer[]>(`/entry/${id}/transfers/`, 600));
 
 export const getElementSummary = (id: number) => getJson<FplElementSummary>(`/element-summary/${id}/`, 1800);
+
+/** Picks for many (manager, gameweek) pairs; finished gameweeks never change, so cache them for a day. */
+export const getPicksBatch = (reqs: { entry: number; gw: number; final: boolean }[]) =>
+  mapPool(reqs, CONCURRENCY, ({ entry, gw, final }) =>
+    // One missing week (e.g. a manager who joined late) shouldn't fail the rest
+    getJson<FplPicks>(`/entry/${entry}/event/${gw}/picks/`, final ? 86_400 : 600).catch(() => null),
+  );

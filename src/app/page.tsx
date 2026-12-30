@@ -5,6 +5,8 @@ import { Records } from "@/components/Records";
 import { Charts } from "@/components/charts/Charts";
 import { H2HView } from "@/components/h2h/H2HView";
 import { LiveView } from "@/components/live/LiveView";
+import { RetroSkeleton, RetroView } from "@/components/retro/RetroView";
+import { Suspense } from "react";
 import { MeSelect } from "@/components/me";
 import { RoundupButton } from "@/components/RoundupButton";
 import { headers } from "next/headers";
@@ -58,6 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     { id: "overall", label: "Overall" },
     ...data.cycles.map((c) => ({ id: `cycle-${c.number}`, label: `C${c.number}`, status: cycleStatus(c, data.gwMap) })),
     { id: "charts", label: "Charts" },
+    { id: "review", label: "Review" },
     { id: "records", label: "Records" },
   ];
 
@@ -141,6 +144,10 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
         <LiveView data={data} />
       ) : active === "h2h" ? (
         <H2HView data={data} a={Number(a) || undefined} b={Number(b) || undefined} />
+      ) : active === "review" ? (
+        <Suspense fallback={<RetroSkeleton />}>
+          <RetroView data={data} />
+        </Suspense>
       ) : active === "charts" ? (
         <Charts managers={data.managers} lastGw={data.lastGw ?? 0} />
       ) : active === "records" ? (

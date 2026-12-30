@@ -132,3 +132,18 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
 /** Section heading sizes from the type scale */
 export const h2 = "text-2xl font-bold md:text-[32px] md:leading-[1.15]";
 export const h3 = "text-xl font-bold md:text-2xl";
+
+/** Statistic (spec section 12): big number first, then the label and context */
+export function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "up" | "down" }) {
+  return (
+    <div className="min-w-0">
+      <div className={`text-[32px] leading-[1.1] font-extrabold ${tone === "up" ? "text-success" : tone === "down" ? "text-error" : ""}`}>{value}</div>
+      <div className="mt-1 text-[13px] font-medium text-secondary">{label}</div>
+      {sub && <div className="text-xs text-muted">{sub}</div>}
+    </div>
+  );
+}
+
+/** "+12" / "−12" / "0", with a proper minus sign */
+export const signed = (n: number) => (n > 0 ? `+${Math.round(n)}` : n < 0 ? `−${Math.abs(Math.round(n))}` : "0");
+export const toneOf = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : undefined) as "up" | "down" | undefined;

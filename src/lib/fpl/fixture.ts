@@ -230,3 +230,70 @@ export function fixtureElementSummary(id: number): FplElementSummary {
     }),
   };
 }
+
+// --- Retrospective sample data: an evolving squad per manager for every gameweek ---
+const retroCache = new Map<number, { picks: Record<number, FplPicks>; transfers: FplTransfer[] }>();
+
+export function fixtureRetro(entry: number, firstGw: number) {
+  const hit = retroCache.get(entry);
+  if (hit) return hit;
+  const r = rng(entry * 101);
+  const byType = (t: number) => elements.filter((e) => e.element_type === t).map((e) => e.id);
+  const pickN = (pool: number[], n: number, avoid: Set<number>) => {
+    const out: number[] = [];
+    while (out.length < n) {
+      const id = pick(r, pool);
+      if (!avoid.has(id) && !out.includes(id)) out.push(id);
+    }
+    return out;
+  };
+  // Slot order: GK, DEF×4, MID×4, FWD×2 starting; bench GK, DEF, MID, FWD
+  const used = new Set<number>();
+  const gk = pickN(byType(1), 2, used), def = pickN(byType(2), 5, used), mid = pickN(byType(3), 5, used), fwd = pickN(byType(4), 3, used);
+  let squad = [gk[0], ...def.slice(0, 4), ...mid.slice(0, 4), ...fwd.slice(0, 2), gk[1], def[4], mid[4], fwd[2]];
+  const chips: Record<number, Record<number, string>> = { 1001: { 4: "bboost" }, 1002: { 7: "3xc" }, 1004: { 9: "wildcard" } };
+  const picks: Record<number, FplPicks> = {};
+  const transfers: FplTransfer[] = [];
+
+  for (let gw = firstGw; gw <= FIXTURE_GW; gw++) {
+    const chip = chips[entry]?.[gw] ?? null;
+    let cost = 0;
+    if (gw > firstGw) {
+      const n = chip === "wildcard" ? 5 : r() < 0.35 ? 0 : r() < 0.75 ? 1 : 2;
+      for (let k = 0; k < n; k++) {
+        const slot = 1 + Math.floor(r() * 14);
+        const out = squad[slot];
+        const type = elements.find((e) => e.id === out)!.element_type;
+        const [inn] = pickN(byType(type), 1, new Set(squad));
+        squad = squad.with(slot, inn);
+        transfers.push({ element_in: inn, element_out: out, event: gw, time: "" });
+      }
+      if (n === 2 && r() > 0.5) cost = 4;
+    }
+    const attackers = [5, 6, 7, 8, 9, 10];
+    const capIdx = pick(r, attackers);
+    const viceIdx = pick(r, attackers.filter((i) => i !== capIdx));
+    picks[gw] = {
+      active_chip: chip,
+      automatic_subs: [],
+      entry_history: { event: gw, overall_rank: null, event_transfers: 0, event_transfers_cost: cost },
+      picks: squad.map((el, i) => ({ element: el, position: i + 1, multiplier: i < 11 ? 1 : 0, is_captain: i === capIdx, is_vice_captain: i === viceIdx })),
+    };
+  }
+  const out = { picks, transfers };
+  retroCache.set(entry, out);
+  return out;
+}
+
+/** Player points and minutes for a past gameweek: about one in six doesn't play. */
+export function fixtureGwLive(gw: number): FplLive {
+  if (gw === FIXTURE_GW) return fixtureLive();
+  const r = rng(gw * 7919);
+  return {
+    elements: elements.map((e) => {
+      const mins = r() < 0.17 ? 0 : r() < 0.15 ? 30 : 90;
+      const pts = mins ? Math.max(1, Math.round((r() ** 2.2) * 15)) : 0;
+      return { id: e.id, explain: [], stats: { minutes: mins, total_points: pts, goals_scored: 0, assists: 0, bonus: 0, bps: 0 } };
+    }),
+  };
+}

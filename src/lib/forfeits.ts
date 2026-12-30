@@ -1,6 +1,6 @@
 import "server-only";
-import { Redis } from "@upstash/redis";
 import { randomUUID } from "node:crypto";
+import { LEAGUE, redis, SEASON } from "./redis";
 
 export interface Forfeit {
   id: string;
@@ -13,14 +13,7 @@ export interface Forfeit {
 
 export const MAX_FORFEIT_LENGTH = 140;
 
-// Vercel's Upstash integration sets KV_*; a manual Upstash setup uses UPSTASH_*
-const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-const redis = url && token ? new Redis({ url, token }) : null;
 export const usingMemoryStore = !redis;
-
-const SEASON = process.env.FPL_SEASON ?? "2026-27";
-const LEAGUE = process.env.FPL_LEAGUE_ID ?? "1447874";
 const key = (cycle: number) => `forfeits:${LEAGUE}:${SEASON}:c${cycle}`;
 
 /**

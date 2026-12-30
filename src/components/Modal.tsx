@@ -16,7 +16,7 @@ export function Modal({ label, onClose, children, wide }: { label: string; onClo
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-t-xl bg-surface p-5 shadow-lg sm:rounded-xl sm:p-6`}
+        className={`w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-t-xl bg-surface p-5 text-left text-primary shadow-lg sm:rounded-xl sm:p-6`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
