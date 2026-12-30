@@ -27,7 +27,9 @@ export async function CycleTable({ data, cycle }: { data: LeagueData; cycle: Cyc
         <StatusBadge status={status} />
         {status === "live" && (
           <span className="text-[13px] text-secondary">
-            {remaining} gameweek{remaining === 1 ? "" : "s"} to go · <span className="text-live">pink</span> scores are provisional
+            {remaining} gameweek{remaining === 1 ? "" : "s"} to go
+            {/* Gameweek columns (and so pink scores) only show from the sm breakpoint */}
+            <span className="hidden sm:inline"> · <span className="text-live">pink</span> scores are provisional</span>
           </span>
         )}
       </div>

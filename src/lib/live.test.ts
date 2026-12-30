@@ -178,9 +178,16 @@ describe("estimateFreeTransfers", () => {
     expect(estimateFreeTransfers({ chips: [], current: [row(1, 0), row(2, 1), row(3, 0)] }, 3)).toBe(2);
   });
 
-  it("keeps the bank through a wildcard", () => {
+  it("keeps the bank through a wildcard without adding one", () => {
+    // 2 banked going into the GW3 wildcard: still 2 for GW4 (FPL: "you'll still have four for GW30")
     const h = { chips: [{ name: "wildcard", event: 3 }], current: [row(1, 0), row(2, 0), row(3, 9)] };
-    expect(estimateFreeTransfers(h, 3)).toBe(3);
+    expect(estimateFreeTransfers(h, 3)).toBe(2);
+  });
+
+  it("handles a free hit in the middle of a run", () => {
+    // GW2 roll (2), GW3 free hit (still 2), GW4 one transfer (1 + 1 = 2)
+    const h = { chips: [{ name: "freehit", event: 3 }], current: [row(1, 0), row(2, 0), row(3, 11), row(4, 1)] };
+    expect(estimateFreeTransfers(h, 4)).toBe(2);
   });
 });
 

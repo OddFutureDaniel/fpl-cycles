@@ -239,7 +239,7 @@ export function computeManagerLive(picks: FplPicks, ctx: LiveContext): ManagerLi
 
 /**
  * Free transfers for the next deadline, rebuilt from history using the
- * current rules: +1 a week up to 5, wildcard and free hit keep your bank.
+ * current rules: +1 a week up to 5; a Wildcard or Free Hit week neither uses nor adds any.
  * Estimate only: FPL doesn't expose this publicly.
  */
 export function estimateFreeTransfers(history: FplEntryHistory, upToGw: number) {
@@ -249,8 +249,9 @@ export function estimateFreeTransfers(history: FplEntryHistory, upToGw: number) 
   let ft = 1; // available for the week after a manager's first gameweek
   for (const row of rows.slice(1)) {
     const chip = chipAt.get(row.event);
-    if (chip !== "wildcard" && chip !== "freehit") ft = Math.max(0, ft - row.event_transfers);
-    ft = Math.min(5, ft + 1);
+    // A Wildcard or Free Hit week keeps the bank exactly as it was: no transfers used, none gained
+    if (chip === "wildcard" || chip === "freehit") continue;
+    ft = Math.min(5, Math.max(0, ft - row.event_transfers) + 1);
   }
   return ft;
 }

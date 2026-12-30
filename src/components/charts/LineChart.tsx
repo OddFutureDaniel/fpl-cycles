@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export function niceTicks(min: number, max: number, count = 5) {
   const span = max - min || 1;
@@ -32,14 +32,22 @@ export function LineChart(props: {
   minY?: number;
   maxY?: number;
   unit: string;
+  /** Emphasise the zero line (for "vs average" and "gap" views) */
+  zeroLine?: boolean;
+  /** Scale the axis to the highlighted lines only; grey context lines are clipped at the edges */
+  fitSelected?: boolean;
 }) {
   const { gws, series, invert, unit } = props;
   const [ref, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
+  const clipId = useId();
 
-  const height = 320;
-  const pad = { top: 12, right: 96, bottom: 28, left: 44 };
-  const all = series.flatMap((s) => s.values);
+  // On phones the end-of-line name labels go; the colour key above the chart does that job
+  const narrow = width < 560;
+  const height = narrow ? 260 : 320;
+  const pad = { top: 12, right: narrow ? 12 : 96, bottom: 28, left: 44 };
+  const scaled = props.fitSelected && series.some((s) => s.color) ? series.filter((s) => s.color) : series;
+  const all = [...scaled.flatMap((s) => s.values), ...(props.zeroLine ? [0] : [])];
   const minY = props.minY ?? Math.min(...all);
   const maxY = props.maxY ?? Math.max(...all);
   const ticks = props.integerTicks
@@ -53,6 +61,8 @@ export function LineChart(props: {
     const t = (v - minY) / (maxY - minY || 1);
     return pad.top + (invert ? t : 1 - t) * ih;
   };
+  // Thin the gameweek labels to fit: roughly one per 36px, always keeping the latest week
+  const tickStep = Math.max(1, Math.ceil(gws.length / Math.max(2, Math.floor(iw / 36))));
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
 
   const selected = series.filter((s) => s.color);
@@ -91,23 +101,31 @@ export function LineChart(props: {
             </text>
           </g>
         ))}
+        {props.zeroLine && minY < 0 && maxY > 0 && (
+          <line x1={pad.left} x2={pad.left + iw} y1={y(0)} y2={y(0)} stroke="var(--color-text-muted)" strokeWidth={1.5} />
+        )}
         {gws.map((g, i) =>
-          gws.length <= 20 || i % 2 === 0 || i === last ? (
+          (last - i) % tickStep === 0 ? (
             <text key={g} x={x(i)} y={height - 8} textAnchor="middle" fontSize={12} fill="var(--color-text-secondary)">
               {g}
             </text>
           ) : null,
         )}
-        {rest.map((s) => (
-          <path key={s.id} d={path(s.values)} fill="none" stroke="var(--color-border-default)" strokeWidth={1.5} />
-        ))}
+        <clipPath id={clipId}>
+          <rect x={0} y={pad.top - 4} width={width} height={ih + 8} />
+        </clipPath>
+        <g clipPath={`url(#${clipId})`}>
+          {rest.map((s) => (
+            <path key={s.id} d={path(s.values)} fill="none" stroke="var(--color-border-default)" strokeWidth={1.5} />
+          ))}
+        </g>
         {selected.map((s) => (
           <g key={s.id}>
             <path d={path(s.values)} fill="none" stroke={s.color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? "6 5" : undefined} />
             <circle cx={x(last)} cy={y(s.values[last])} r={4} fill={s.color} stroke="var(--color-surface)" strokeWidth={2} />
           </g>
         ))}
-        {labels.map(({ s, y: ly }) => (
+        {!narrow && labels.map(({ s, y: ly }) => (
           <text key={s.id} x={x(last) + 10} y={ly} dy="0.32em" fontSize={12} fontWeight={700} fill="var(--color-text-primary)">
             {s.name}
           </text>

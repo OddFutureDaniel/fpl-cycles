@@ -55,7 +55,7 @@ export function BarChart(props: {
                 opacity={hover === null || hover === i ? 1 : 0.55}
               />
               <rect x={cx - slot / 2} y={pad.top} width={slot} height={ih} fill="transparent" />
-              {(bars.length <= 20 || i % 2 === 0) && (
+              {(bars.length - 1 - i) % Math.max(1, Math.ceil(bars.length / Math.max(2, Math.floor(iw / 32)))) === 0 && (
                 <text x={cx} y={height - 8} textAnchor="middle" fontSize={12} fill="var(--color-text-secondary)">
                   {b.gw}
                 </text>

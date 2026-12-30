@@ -11,13 +11,15 @@ import { LineChart } from "./LineChart";
 const SERIES = [1, 2, 3, 4, 5, 6].map((n) => `var(--chart-${n})`);
 const MAX_SELECTED = SERIES.length;
 
-type Mode = "total" | "gap" | "weekly" | "position";
+type Mode = "vsAvg" | "gap" | "weekly" | "position";
 const MODES: { id: Mode; label: string; blurb: string }[] = [
-  { id: "total", label: "Points race", blurb: "Season total after each gameweek" },
+  // Raw season totals bunch together as the season goes on; distance from the average keeps them apart
+  { id: "vsAvg", label: "Vs average", blurb: "Season total compared with the league average after each gameweek" },
   { id: "gap", label: "Gap to leader", blurb: "Points behind whoever was top after each gameweek" },
   { id: "weekly", label: "Weekly scores", blurb: "Net points each gameweek; darker is higher" },
   { id: "position", label: "Position", blurb: "League position after each gameweek" },
 ];
+const RECENT = 6;
 
 export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: number }) {
   const gws = useMemo(() => Array.from({ length: lastGw }, (_, i) => i + 1), [lastGw]);
@@ -29,19 +31,25 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
       return gws.map((g) => (run += m.scores[g]?.net ?? 0));
     });
     const leaders = gws.map((_, i) => Math.max(...totals.map((t) => t[i])));
+    const averages = gws.map((_, i) => totals.reduce((sum, t) => sum + t[i], 0) / (totals.length || 1));
     return managers.map((m, mi) => ({
       entry: m.entry,
       name: m.name,
       weekly: gws.map((g) => m.scores[g]?.net ?? null),
       total: totals[mi],
       gap: totals[mi].map((t, i) => t - leaders[i]),
+      vsAvg: totals[mi].map((t, i) => Math.round(t - averages[i])),
       position: totals[mi].map((t, i) => 1 + totals.filter((o) => o[i] > t).length),
     }));
   }, [managers, gws]);
 
   const byFinal = useMemo(() => [...series].sort((a, b) => b.total.at(-1)! - a.total.at(-1)!), [series]);
 
-  const [mode, setMode] = useState<Mode>("total");
+  const [mode, setMode] = useState<Mode>("vsAvg");
+  // Long seasons get crowded: default to the last few weeks once there are enough of them
+  const [range, setRange] = useState<"recent" | "season">(gws.length > RECENT + 2 ? "recent" : "season");
+  const start = range === "season" ? 0 : Math.max(0, gws.length - RECENT);
+  const shownGws = gws.slice(start);
   // entry -> colour slot; the top three start selected
   const [slots, setSlots] = useState<Map<number, number>>(() => new Map(byFinal.slice(0, 3).map((s, i) => [s.entry, i])));
 
@@ -72,6 +80,18 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 className={h2}>Charts</h2>
         <Segmented label="Chart" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
+        {gws.length > RECENT && (
+          <Segmented
+            size="sm"
+            label="Range"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: "recent", label: `Last ${RECENT}` },
+              { value: "season", label: "Season" },
+            ]}
+          />
+        )}
       </div>
 
       {mode !== "weekly" && (
@@ -100,14 +120,16 @@ export function Charts({ managers, lastGw }: { managers: Manager[]; lastGw: numb
       <section className="rounded-lg border border-line bg-surface p-4 sm:p-6">
         <p className="mb-4 text-sm text-secondary">{current.blurb}</p>
         {mode === "weekly" ? (
-          <Heatmap rows={byFinal} gws={gws} />
+          <Heatmap rows={byFinal.map((r) => ({ ...r, weekly: r.weekly.slice(start) }))} gws={shownGws} />
         ) : (
           <LineChart
-            gws={gws}
+            gws={shownGws}
+            zeroLine={mode === "vsAvg" || mode === "gap"}
+            fitSelected={mode !== "position"}
             series={series.map((s) => ({
               id: s.entry,
               name: s.name,
-              values: s[mode],
+              values: s[mode].slice(start),
               color: slots.has(s.entry) ? SERIES[slots.get(s.entry)!] : undefined,
             }))}
             invert={mode === "position"}
@@ -133,7 +155,7 @@ function Heatmap({ rows, gws }: { rows: { entry: number; name: string; weekly: (
       <table className="border-separate border-spacing-0.5 text-xs">
         <thead>
           <tr>
-            <th />
+            <th className="sticky left-0 z-10 bg-surface" />
             {gws.map((g) => (
               <th key={g} className="w-10 pb-1 text-center font-bold text-secondary">
                 {g}
@@ -147,7 +169,7 @@ function Heatmap({ rows, gws }: { rows: { entry: number; name: string; weekly: (
             const played = r.weekly.filter((v): v is number => v !== null);
             return (
               <tr key={r.entry}>
-                <th className="pr-3 text-left font-bold whitespace-nowrap">{r.name}</th>
+                <th className="sticky left-0 z-10 bg-surface pr-3 text-left font-bold whitespace-nowrap">{r.name}</th>
                 {r.weekly.map((v, i) => {
                   const t = v === null ? 0 : (v - min) / (max - min || 1);
                   return (
