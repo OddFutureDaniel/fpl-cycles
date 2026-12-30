@@ -81,6 +81,12 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <AutoRefresh active={gwOpen} />
+      {/* Vercel sets VERCEL_ENV: "preview" on the staging branch and any non-main branch */}
+      {process.env.VERCEL_ENV === "preview" && (
+        <div className="-mx-4 -mt-6 mb-6 bg-live px-4 py-1.5 text-center text-xs font-bold tracking-wide text-paper uppercase sm:-mt-10">
+          Test site · forfeit votes here don’t touch the live board
+        </div>
+      )}
       <header className="mb-6 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-pitch">Four-gameweek mini-league</p>
